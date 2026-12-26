@@ -1,0 +1,133 @@
+<div class="ft-page">
+  <ft-page-header [title]="greeting()" subtitle="Here's how your money is moving.">
+    @if (shared().length > 1) {
+      <mat-form-field class="owner-select">
+        <mat-label>Dashboard</mat-label>
+        <mat-select [value]="ownerId()" (selectionChange)="setOwner($event.value)">
+          @for (s of shared(); track s.id) { <mat-option [value]="s.userId">{{ s.fullName }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+    }
+    <mat-button-toggle-group [value]="range()" (change)="setRange($event.value)" aria-label="Date range" hideSingleSelectionIndicator>
+      <mat-button-toggle value="month">This month</mat-button-toggle>
+      <mat-button-toggle value="last3">3 months</mat-button-toggle>
+      <mat-button-toggle value="year">This year</mat-button-toggle>
+    </mat-button-toggle-group>
+    @if (auth.canWrite()) {
+      <a mat-flat-button routerLink="/transactions" [queryParams]="{ new: 1 }"><mat-icon>add</mat-icon>Add transaction</a>
+    }
+  </ft-page-header>
+
+  @if (auth.hasRole('Viewer') && !loading() && shared().length === 0) {
+    <div class="ft-card">
+      <ft-empty-state icon="share" title="No dashboards shared with you yet"
+        message="Ask the owner to share their dashboard with your email from their Settings page." />
+    </div>
+  } @else if (failed() && !data()) {
+    <div class="ft-card"><ft-error-state [message]="failed()!" (retry)="load()" /></div>
+  } @else {
+    <div [class.ft-refreshing]="loading() && !!data()">
+    @if (auth.hasRole('Viewer') && shared().length === 1) {
+      <p class="ft-muted viewer-note"><span class="ft-chip ft-chip--primary">Read-only</span> Viewing {{ shared()[0].fullName }}'s dashboard</p>
+    }
+
+    <!-- KPI cards -->
+    <section class="ft-grid ft-grid--kpi ft-stagger" aria-label="Key figures">
+      @if (loading() && !data()) {
+        @for (i of [1, 2, 3, 4]; track i) { <div class="ft-card"><ft-skeleton [lines]="3" [height]="18" /></div> }
+      } @else {
+        @if (data(); as d) {
+          <ft-kpi-card label="Total income" [value]="d.kpis.totalIncome | money: d.currency" icon="south_west" color="var(--ft-success)" [change]="d.kpis.incomeChangePercent" />
+          <ft-kpi-card label="Total expenses" [value]="d.kpis.totalExpense | money: d.currency" icon="north_east" color="var(--ft-danger)" [change]="d.kpis.expenseChangePercent" [higherIsBetter]="false" />
+          <ft-kpi-card label="Balance (all accounts)" [value]="d.kpis.totalBalance | money: d.currency" icon="account_balance" color="var(--ft-primary)" [hint]="'Net this period: ' + (d.kpis.netFlow | money: d.currency)" />
+          <ft-kpi-card label="Savings rate" [value]="d.kpis.savingsRate + '%'" icon="savings" color="#0891b2" [hint]="d.kpis.savingsRate >= 20 ? 'Healthy — above 20%' : 'Aim for 20% or more'" />
+        }
+      }
+    </section>
+
+    @if (!loading() && isEmpty()) {
+      <div class="ft-card section">
+        <ft-empty-state icon="rocket_launch" title="Let's get your first numbers in"
+          message="Add an account and a few transactions — or import a CSV — and your charts will appear here." />
+      </div>
+    }
+
+    <!-- Charts -->
+    <section class="charts section">
+      <div class="ft-card trend">
+        <div class="ft-card__title">Monthly trend <span class="ft-muted small">Last 12 months</span></div>
+        <div class="chart chart--lg">
+          @if (loading() && !data()) { <ft-skeleton [height]="280" /> }
+          @else { <canvas baseChart [type]="'line'" [data]="trendChart().data" [options]="trendChart().options" aria-label="Line chart of monthly income and expenses" role="img"></canvas> }
+        </div>
+      </div>
+
+      <div class="ft-card">
+        <div class="ft-card__title">Spending by category</div>
+        @if (loading() && !data()) { <ft-skeleton [height]="240" /> }
+        @else if (data()?.categoryBreakdown?.length) {
+          <div class="donut-wrap">
+            <div class="chart chart--donut">
+              <canvas baseChart [type]="'doughnut'" [data]="categoryChart().data" [options]="categoryChart().options" role="img" aria-label="Doughnut chart of spending by category"></canvas>
+              <div class="donut-center"><span class="ft-muted">Spent</span><strong>{{ data()!.kpis.totalExpense | money: data()!.currency : true }}</strong></div>
+            </div>
+            <ul class="legend">
+              @for (c of data()!.categoryBreakdown.slice(0, 6); track c.categoryId) {
+                <li>
+                  <div class="lrow">
+                    <span class="dot" [style.background]="c.color"></span>
+                    <span class="lname">{{ c.name }}</span>
+                    <span class="ft-chip">{{ c.percent }}%</span>
+                  </div>
+                  <div class="lbar"><div [style.width.%]="c.percent" [style.background]="c.color"></div></div>
+                </li>
+              }
+            </ul>
+          </div>
+        } @else {
+          <ft-empty-state icon="pie_chart" title="No expenses in this period" />
+        }
+      </div>
+    </section>
+
+    <section class="charts section">
+      <div class="ft-card">
+        <div class="ft-card__title">Budget vs actual <span class="ft-muted small">This month</span></div>
+        @if (loading() && !data()) { <ft-skeleton [height]="240" /> }
+        @else if (data()?.budgetVsActual?.length) {
+          <div class="chart"><canvas baseChart [type]="'bar'" [data]="budgetChart().data" [options]="budgetChart().options" role="img" aria-label="Bar chart comparing budgets with actual spending"></canvas></div>
+        } @else {
+          <ft-empty-state icon="donut_large" title="No budgets for this month" message="Set monthly limits to get alerts before you overspend." />
+          @if (auth.canWrite()) { <div class="center"><a mat-stroked-button routerLink="/budgets">Create a budget</a></div> }
+        }
+      </div>
+
+      <div class="ft-card">
+        <div class="ft-card__title">
+          Recent transactions
+          @if (auth.canWrite()) { <a mat-button routerLink="/transactions">View all</a> }
+        </div>
+        @if (loading() && !data()) { <ft-skeleton [lines]="6" [height]="36" /> }
+        @else if (data()?.recentTransactions?.length) {
+          <ul class="recent">
+            @for (t of data()!.recentTransactions; track t.id) {
+              <li>
+                <span class="ft-cat-icon" [style.background]="t.categoryColor + '22'" [style.color]="t.categoryColor"><mat-icon aria-hidden="true">{{ t.categoryIcon }}</mat-icon></span>
+                <div class="rt-main">
+                  <span class="rt-desc">{{ t.description }}</span>
+                  <span class="ft-muted rt-meta">{{ t.categoryName }} · {{ t.accountName }} · {{ t.date | appDate }}</span>
+                </div>
+                <span class="ft-amount" [class.ft-amount--income]="t.type === 'Income'" [class.ft-amount--expense]="t.type === 'Expense'">
+                  {{ t.type === 'Income' ? '+' : '−' }}{{ t.amount | money: data()!.currency }}
+                </span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <ft-empty-state icon="receipt_long" title="No transactions yet" />
+        }
+      </div>
+    </section>
+    </div>
+  }
+</div>

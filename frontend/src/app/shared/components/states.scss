@@ -1,0 +1,12 @@
+.state {
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  padding: 48px 16px; gap: 8px;
+}
+.icon {
+  width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center;
+  background: var(--ft-primary-soft); color: var(--ft-primary); margin-bottom: 8px;
+  mat-icon { font-size: 32px; width: 32px; height: 32px; }
+}
+.state--error .icon { background: var(--ft-danger-soft); color: var(--ft-danger); }
+h3 { font-size: 17px; font-weight: 600; margin: 0; }
+p { margin: 0 0 12px; max-width: 420px; }

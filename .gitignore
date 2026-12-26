@@ -1,0 +1,33 @@
+# OS & Editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+
+# .NET Build & Runtime Artifacts
+**/bin/
+**/obj/
+*.userprefs
+TestResults/
+*.trx
+*.coverage
+Logs/
+App_Data/
+backend/src/FinanceTracker.API/wwwroot/
+
+# Angular / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+npm-debug.log*
+yarn-error.log*

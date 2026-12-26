@@ -1,0 +1,99 @@
+<a class="ft-skip-link" href="#main">Skip to content</a>
+
+<mat-sidenav-container class="container">
+  <mat-sidenav
+    class="sidenav"
+    [mode]="isMobile() ? 'over' : 'side'"
+    [opened]="isMobile() ? sidenavOpen() : true"
+    (closedStart)="sidenavOpen.set(false)"
+    [fixedInViewport]="isMobile()"
+    aria-label="Main navigation">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><mat-icon>monitoring</mat-icon></span>
+      <div class="brand-text">
+        <span class="name">Finance<span>Tracker</span></span>
+        <span class="tagline">Wealth &amp; Ledger</span>
+      </div>
+    </div>
+
+    <nav>
+      @for (section of nav(); track section.section) {
+        <div class="section-label">{{ section.section }}</div>
+        @for (item of section.items; track item.path) {
+          <a class="nav-item" [routerLink]="item.path" routerLinkActive="active" #rla="routerLinkActive"
+             [attr.aria-current]="rla.isActive ? 'page' : null">
+            <mat-icon aria-hidden="true">{{ item.icon }}</mat-icon>
+            <span>{{ item.label }}</span>
+          </a>
+        }
+      }
+    </nav>
+
+    <div class="sidenav-footer">
+      <div class="role-chip ft-chip ft-chip--primary">
+        <mat-icon aria-hidden="true">verified_user</mat-icon>{{ auth.role() }}
+      </div>
+    </div>
+  </mat-sidenav>
+
+  <mat-sidenav-content class="content">
+    <header class="topbar">
+      @if (isMobile()) {
+        <button mat-icon-button (click)="sidenavOpen.set(!sidenavOpen())" aria-label="Toggle navigation">
+          <mat-icon>menu</mat-icon>
+        </button>
+      }
+
+      @if (auth.canSeeAllData() && users().length > 0) {
+        <div class="context-picker" [class.impersonating]="ctx.isImpersonating()">
+          <mat-icon aria-hidden="true">badge</mat-icon>
+          <label for="ctx-user" class="ctx-label">Books of</label>
+          <mat-select id="ctx-user" [value]="ctx.selected()?.id" (selectionChange)="onSelectUser($event.value)" aria-label="Select whose books to view">
+            @for (u of users(); track u.id) {
+              <mat-option [value]="u.id">{{ u.fullName }} <span class="ft-muted">· {{ u.role }}</span></mat-option>
+            }
+          </mat-select>
+        </div>
+      }
+
+      <span class="spacer"></span>
+
+      <button mat-icon-button (click)="toggleTheme()" [matTooltip]="theme.isDark() ? 'Light mode' : 'Dark mode'"
+              [attr.aria-label]="theme.isDark() ? 'Switch to light mode' : 'Switch to dark mode'">
+        <mat-icon>{{ theme.isDark() ? 'light_mode' : 'dark_mode' }}</mat-icon>
+      </button>
+
+      <a mat-icon-button routerLink="/notifications" (click)="refreshUnread()" matTooltip="Notifications"
+         [attr.aria-label]="'Notifications, ' + unread() + ' unread'">
+        <mat-icon [matBadge]="unread() > 0 ? (unread() > 99 ? '99+' : unread()) : null" matBadgeSize="small" matBadgeColor="warn" aria-hidden="false">notifications</mat-icon>
+      </a>
+
+      <button class="avatar-btn" [matMenuTriggerFor]="userMenu" aria-label="Account menu">
+        <span class="avatar" aria-hidden="true">{{ initials() }}</span>
+        @if (!isMobile()) {
+          <span class="who">
+            <span class="who-name">{{ auth.user()?.fullName }}</span>
+            <span class="who-email">{{ auth.user()?.email }}</span>
+          </span>
+          <mat-icon aria-hidden="true">expand_more</mat-icon>
+        }
+      </button>
+      <mat-menu #userMenu="matMenu" xPosition="before">
+        <a mat-menu-item routerLink="/settings"><mat-icon>person</mat-icon>Profile & settings</a>
+        <mat-divider />
+        <button mat-menu-item (click)="logout()"><mat-icon>logout</mat-icon>Sign out</button>
+      </mat-menu>
+    </header>
+
+    @if (ctx.isImpersonating()) {
+      <div class="impersonation-banner" role="status">
+        <mat-icon aria-hidden="true">visibility</mat-icon>
+        You are working on <strong>{{ ctx.selected()?.fullName }}</strong>'s books. Changes are recorded under your name in the audit log.
+      </div>
+    }
+
+    <main id="main" tabindex="-1">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

@@ -1,0 +1,25 @@
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 20px;
+  padding: 16px 18px;
+  mat-form-field { flex: 1 1 165px; min-width: 150px; }
+  .search { flex: 2 1 240px; }
+}
+.sub-opt { padding-left: 16px; color: var(--ft-text-muted); }
+.list-wrap { transition: opacity .2s; }
+.dim { opacity: .55; pointer-events: none; }
+.right { text-align: right; justify-content: flex-end; }
+.desc-cell { display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13.75px; }
+.meta-icon { font-size: 16px; width: 16px; height: 16px; color: var(--ft-text-muted); }
+.note { font-size: 12px; max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 2px; }
+.cat { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+.ft-cat-icon.sm { width: 30px; height: 30px; border-radius: 9px; mat-icon { font-size: 16px; width: 16px; height: 16px; } }
+mat-paginator { background: transparent; margin-top: 10px; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tx-card { display: flex; align-items: center; gap: 12px; padding: 14px 16px; cursor: pointer; }
+.tx-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tx-desc { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tx-meta { font-size: 12px; }

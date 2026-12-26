@@ -1,0 +1,37 @@
+# One-command local stack:  docker compose up --build
+# Web: http://localhost:4200   API/Swagger: http://localhost:5180/swagger
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "${SA_PASSWORD:-Your_strong_Passw0rd}"
+    ports: ["1433:1433"]
+    volumes: [mssql-data:/var/opt/mssql]
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1"]
+      interval: 10s
+      retries: 12
+
+  api:
+    build: ./backend
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__DefaultConnection: "Server=db,1433;Database=FinanceTrackerDb;User Id=sa;Password=${SA_PASSWORD:-Your_strong_Passw0rd};TrustServerCertificate=True"
+      Jwt__Secret: "${JWT_SECRET:-local-dev-secret-change-me-0123456789abcdef}"
+      App__ClientUrl: "http://localhost:4200"
+      Cors__AllowedOrigins__0: "http://localhost:4200"
+      Swagger__Enabled: "true"
+    ports: ["5180:8080"]
+    volumes: [uploads:/app/App_Data]
+
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports: ["4200:80"]
+
+volumes:
+  mssql-data:
+  uploads:
